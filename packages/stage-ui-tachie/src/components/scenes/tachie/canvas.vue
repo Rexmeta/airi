@@ -6,6 +6,8 @@ import { Sprite } from '@pixi/sprite'
 import { coverRect } from '@proj-airi/stage-shared'
 import { onMounted, onUnmounted, shallowRef, useTemplateRef, watch } from 'vue'
 
+import { CanvasStage } from './canvas-stage'
+
 const props = withDefaults(defineProps<{
   width: number
   height: number
@@ -22,7 +24,7 @@ const props = withDefaults(defineProps<{
 const componentState = defineModel<'pending' | 'loading' | 'mounted'>('state', { default: 'pending' })
 
 const containerRef = useTemplateRef<HTMLDivElement>('container')
-const app = shallowRef<Application>()
+const app = shallowRef<Application | CanvasStage>()
 const canvas = shallowRef<HTMLCanvasElement>()
 
 function logicalRenderScale() {
@@ -121,7 +123,8 @@ function resize() {
     return
 
   const resolution = logicalRenderScale()
-  app.value.renderer.resize(
+  const renderer = app.value instanceof CanvasStage ? app.value : app.value.renderer
+  renderer.resize(
     Math.max(1, Math.floor(props.width * resolution)),
     Math.max(1, Math.floor(props.height * resolution)),
   )
@@ -132,18 +135,31 @@ function resize() {
   render()
 }
 
+function createStage(width: number, height: number) {
+  extensions.add(BatchRenderer)
+  try {
+    return new Application({
+      width,
+      height,
+      backgroundAlpha: 0,
+      preserveDrawingBuffer: true,
+      autoDensity: false,
+      resolution: 1,
+    })
+  }
+  catch (error) {
+    console.warn('[Tachie] Using Canvas 2D because Pixi could not start.', error)
+    return new CanvasStage(width, height)
+  }
+}
+
 function initialize(parent: HTMLDivElement) {
   componentState.value = 'loading'
   const resolution = logicalRenderScale()
-  extensions.add(BatchRenderer)
-  const nextApp = new Application({
-    width: Math.max(1, Math.floor(props.width * resolution)),
-    height: Math.max(1, Math.floor(props.height * resolution)),
-    backgroundAlpha: 0,
-    preserveDrawingBuffer: true,
-    autoDensity: false,
-    resolution: 1,
-  })
+  const nextApp = createStage(
+    Math.max(1, Math.floor(props.width * resolution)),
+    Math.max(1, Math.floor(props.height * resolution)),
+  )
   nextApp.stage.scale.set(resolution)
 
   const nextCanvas = nextApp.view

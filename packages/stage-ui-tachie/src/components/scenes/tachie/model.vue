@@ -4,6 +4,7 @@ import type { Texture } from '@pixi/core'
 
 import type { TachieEmotion } from '../../../constants/emotions'
 import type { TachieLoadedAssets } from '../../../utils/tachie-archive'
+import type { CanvasStage } from './canvas-stage'
 
 import { errorMessageFrom } from '@moeru/std'
 import { Texture as PixiTexture, Renderer } from '@pixi/core'
@@ -31,7 +32,7 @@ interface MountedTachie {
 }
 
 const props = withDefaults(defineProps<{
-  app: Application
+  app: Application | CanvasStage
   cursorPosition?: { x: number, y: number }
   mouthOpenSize?: number
   modelSrc?: string
@@ -59,12 +60,14 @@ const shadowColorRef = useTemplateRef<HTMLDivElement>('shadowColor')
 const currentModel = shallowRef<MountedTachie>()
 const { isDark } = useTheme()
 const { position, scale } = storeToRefs(useTachie())
-const shadowFilter = new DropShadowFilter({
-  alpha: 0.2,
-  blur: 0,
-  distance: 20,
-  rotation: 45,
-})
+const shadowFilter = props.app.renderer
+  ? new DropShadowFilter({
+      alpha: 0.2,
+      blur: 0,
+      distance: 20,
+      rotation: 45,
+    })
+  : undefined
 
 let loadSequence = 0
 let loadAbortController: AbortController | undefined
@@ -147,7 +150,7 @@ function applyShadow(model = currentModel.value) {
   if (!model)
     return
 
-  if (!props.shadowEnabled) {
+  if (!props.shadowEnabled || !shadowFilter) {
     model.sprite.filters = []
     render()
     return
@@ -208,11 +211,6 @@ async function fetchModelSource(source: string, signal: AbortSignal) {
 }
 
 function createMountedModel(assets: TachieLoadedAssets): MountedTachie {
-  if (!(props.app.renderer instanceof Renderer)) {
-    assets.dispose()
-    throw new Error('Tachie rendering requires a WebGL renderer.')
-  }
-
   const textures = new Map<TachieEmotion, Texture>()
   try {
     let portrait: MountedTachie['portrait']
@@ -226,7 +224,8 @@ function createMountedModel(assets: TachieLoadedAssets): MountedTachie {
       const texture = PixiTexture.from(portrait?.layers.canvas ?? image.source)
       // Force the upload now so later emotion changes do not pay a first-use
       // texture upload cost or reveal a decode failure mid-conversation.
-      props.app.renderer.texture.bind(texture.baseTexture)
+      if (props.app.renderer instanceof Renderer)
+        props.app.renderer.texture.bind(texture.baseTexture)
       textures.set(emotion, texture)
     }
 

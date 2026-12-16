@@ -114,7 +114,7 @@ export interface TachieArchiveLoadOptions {
    */
   requireTachieSuffix?: boolean
   /**
-   * Device texture dimension cap; omitted values are queried from WebGL.
+   * Device texture dimension cap; uses a conservative 4096 px limit on Canvas 2D.
    *
    * @default Current browser WebGL `MAX_TEXTURE_SIZE`
    */
@@ -276,7 +276,7 @@ function maxTextureSizeFromBrowser(): number {
   const canvas = document.createElement('canvas')
   const gl = canvas.getContext('webgl2') ?? canvas.getContext('webgl')
   if (!gl)
-    return 0
+    return document.createElement('canvas').getContext('2d') ? 4096 : 0
 
   return gl.getParameter(gl.MAX_TEXTURE_SIZE) as number
 }
@@ -372,7 +372,7 @@ async function inspectTachieArchive(
   if (rig && maxTextureSize > portraitSize)
     maxTextureSize = portraitSize
   if (maxTextureSize <= 0)
-    errors.push('WebGL is unavailable, so Tachie textures cannot be rendered.')
+    errors.push('No canvas renderer is available for Tachie images.')
   if (errors.length > 0)
     return { archiveBytes, detected: layout.entries, errors, ignoredEntries: layout.ignoredEntries, warnings }
 

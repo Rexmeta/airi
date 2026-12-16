@@ -6,7 +6,7 @@ Tachie renders a rigged portrait or a set of static emotion images.
 
 - Loads `.tachie.zip` archives from local files, blob URLs, or HTTP(S) URLs.
 - Selects images through AIRI's shared emotion vocabulary.
-- Renders the active image with PixiJS on a transparent, responsive canvas.
+- Renders the active image with PixiJS on a transparent, responsive canvas. When WebGL is unavailable, Canvas 2D draws the same layers without the shadow filter.
 - Persists scale, position, render scale, and theme-colored shadow settings.
 - Exposes canvas capture for stage screenshots and theme-color extraction.
 
