@@ -6,13 +6,14 @@ import { validateLive2DZip } from '@proj-airi/stage-ui-live2d'
 import { TACHIE_ARCHIVE_SUFFIX, validateTachieZip } from '@proj-airi/stage-ui-tachie'
 import { useFileDialog } from '@vueuse/core'
 import { DropdownMenuContent, DropdownMenuItem, DropdownMenuPortal, DropdownMenuRoot, DropdownMenuTrigger } from 'reka-ui'
-import { defineAsyncComponent, ref } from 'vue'
+import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import Live2DReportModal from './reports/live2d/modal.vue'
 import TachieReportModal from './tachieReportModal.vue'
 
 import { DisplayModelFormat, useDisplayModelsStore } from '../../../../stores/display-models'
+import { PortraitImport, usePortraitImport } from './use-portrait-import'
 
 const emit = defineEmits<{
   /** A model is in the store now. The model picker marks it, so the user can pick it at once. */
@@ -153,15 +154,7 @@ async function handleAddMMDModel(file: FileList | null) {
   }
 }
 
-const PortraitImport = defineAsyncComponent(() => import('./portrait-import.vue'))
-const portraitFile = ref<File>()
-const portraitDialog = useFileDialog({ accept: 'image/png,image/jpeg,image/webp', multiple: false, reset: true })
-portraitDialog.onChange(files => portraitFile.value = files?.[0])
-
-async function savePortrait(file: File) {
-  const model = await displayModelStore.addDisplayModel(DisplayModelFormat.TachieZip, file)
-  emit('imported', model.id)
-}
+const { portraitFile, portraitDialog, savePortrait } = usePortraitImport(id => emit('imported', id))
 
 const live2dDialog = useFileDialog({ accept: '.zip', multiple: false, reset: true })
 const vrmDialog = useFileDialog({ accept: '.vrm', multiple: false, reset: true })

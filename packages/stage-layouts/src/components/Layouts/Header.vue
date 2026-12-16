@@ -17,7 +17,10 @@ const props = defineProps<{
 
 <template>
   <header :class="['mb-1 w-full flex items-center justify-between gap-2']">
-    <HeaderLink />
+    <div :class="['flex items-center gap-4']">
+      <HeaderLink />
+      <slot name="header-actions" />
+    </div>
     <div :class="['flex items-center gap-2']">
       <HeaderFlux />
       <HeaderAvatar

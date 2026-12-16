@@ -107,6 +107,7 @@ analytics:
     title: 이 개발 빌드에서는 사용 통계가 비활성화되어 있습니다
 model-select:
   portrait:
+    download: 모델 ZIP 받기
     menu: 이미지 아바타
     title: 이미지 아바타 리깅
     hint: 조정할 영역을 선택해 끌어 놓으세요. 눈과 입이 각각 타원에 들어오도록 맞추고, 턱 아래에 구분선을 놓으세요.

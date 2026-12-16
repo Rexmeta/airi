@@ -6,7 +6,7 @@ import MobileInteractiveArea from '@proj-airi/stage-layouts/components/Layouts/M
 import { BackgroundProvider } from '@proj-airi/stage-layouts/components/Backgrounds'
 import { useBackgroundThemeColor } from '@proj-airi/stage-layouts/composables/theme-color'
 import { useBackgroundStore } from '@proj-airi/stage-layouts/stores/background'
-import { CharacterRail } from '@proj-airi/stage-ui/components'
+import { CharacterRail, StagePortrait } from '@proj-airi/stage-ui/components'
 import { ViewControlSlider, WidgetStage } from '@proj-airi/stage-ui/components/scenes'
 import { useVoiceHoldKey } from '@proj-airi/stage-ui/composables/voice-hold'
 import { useVoiceListening, useVoicePushToTalk } from '@proj-airi/stage-ui/composables/voice-input-mode'
@@ -110,7 +110,11 @@ const interactiveArea = useTemplateRef<InstanceType<typeof InteractiveArea>>('in
         <Header
           :class="['hidden md:flex']"
           :announcements-client="!isMobile && announcementsEnabled ? 'web' : undefined"
-        />
+        >
+          <template #header-actions>
+            <StagePortrait v-if="!isMobile" />
+          </template>
+        </Header>
       </div>
       <!-- page -->
       <div :class="['relative min-h-0 flex flex-1 flex-row <md:flex-col']">
@@ -163,7 +167,11 @@ const interactiveArea = useTemplateRef<InstanceType<typeof InteractiveArea>>('in
         :announcements-client="announcementsEnabled ? 'web' : undefined"
         @settings-open="handleSettingsOpen"
         @stage-viewport-change="stageViewport = $event"
-      />
+      >
+        <template #header-actions>
+          <StagePortrait />
+        </template>
+      </MobileInteractiveArea>
     </Teleport>
   </BackgroundProvider>
 </template>

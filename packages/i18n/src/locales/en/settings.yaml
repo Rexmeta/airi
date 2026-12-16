@@ -220,6 +220,7 @@ analytics:
     title: Analytics disabled for this development build
 model-select:
   portrait:
+    download: Download model ZIP
     menu: Image avatar
     title: Rig an image avatar
     hint: Select a region and drag it into place. Cover each eye and the mouth. Set the dividing line below the chin.

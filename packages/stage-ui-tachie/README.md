@@ -50,12 +50,14 @@ import { TachieScene } from '@proj-airi/stage-ui-tachie'
 
 ## Rig a portrait
 
-1. In the model selector, choose **Import** and **Image avatar**.
+1. On the web stage, choose **Image avatar** in the header. You can also choose **Import** and **Image avatar** in the model selector.
 2. Choose a PNG, JPEG or WebP file up to 20 MiB. Use one front-facing character with a transparent background and a closed mouth.
 3. Drag each ellipse over its feature. Adjust its width and height to include the outline.
 4. Place the line below the chin. Test the motion and adjust the masks.
 5. Choose **Download PNG layers** for separate head, torso, left eye, right eye and mouth images.
-6. Choose **Add model**, then pick the new model.
+6. Choose **Add model**. The web header applies the model to the current character. In the model selector, pick the new model to apply it.
+
+Use **Download model ZIP** in the web header to save a copy of the active Tachie file. You can import this file on another device.
 
 The browser runs MediaPipe locally. If it finds no face, the editor estimates the positions from contrast and the visible silhouette.
 The importer scales the longer side to at most 1536 pixels. Both sides must retain at least 64 pixels.
