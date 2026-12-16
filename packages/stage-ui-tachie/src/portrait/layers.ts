@@ -38,6 +38,21 @@ export async function readPortrait(file: File) {
   }
 }
 
+// Ignore isolated strands of hair and blush along the patch edges. Keep the vertical shading.
+function edgeColor(pixels: ImageData, row: number) {
+  const { width, data } = pixels
+  return [0, 1, 2].map((channel) => {
+    const samples: number[] = []
+    for (let col = 0; col < width; col++) {
+      const i = (row * width + col) * 4
+      if (data[i + 3] > 0)
+        samples.push(data[i + channel])
+    }
+    samples.sort((a, b) => a - b)
+    return samples[Math.floor(samples.length * 0.6)] ?? 0
+  })
+}
+
 function extract(base: CanvasRenderingContext2D, mask: PortraitRig[Feature]) {
   const { width, height } = base.canvas
   const cx = width * mask.x
@@ -51,6 +66,10 @@ function extract(base: CanvasRenderingContext2D, mask: PortraitRig[Feature]) {
   const layer = surface(w, h)
   const patch = base.getImageData(x, y, w, h)
   const fill = base.getImageData(x, y, w, h)
+  const top = edgeColor(patch, 0)
+  const bottom = edgeColor(patch, h - 1)
+  let darkest = 765
+  let ink = 'transparent'
 
   // Replace the area behind the moving feature with skin sampled above and below it.
   // Feather the last 15% of the mask so gaze and blink never expose a hard cut.
@@ -60,10 +79,13 @@ function extract(base: CanvasRenderingContext2D, mask: PortraitRig[Feature]) {
       const i = (row * w + col) * 4
       const distance = Math.hypot((x + col + 0.5 - cx) / rx, (y + row + 0.5 - cy) / ry)
       const alpha = Math.max(0, Math.min(1, (1 - distance) / 0.15))
+      const brightness = patch.data[i] + patch.data[i + 1] + patch.data[i + 2]
+      if (distance < 0.8 && patch.data[i + 3] > 160 && brightness < darkest) {
+        darkest = brightness
+        ink = `rgb(${patch.data[i]} ${patch.data[i + 1]} ${patch.data[i + 2]})`
+      }
       for (let channel = 0; channel < 3; channel++) {
-        const top = patch.data[col * 4 + channel]
-        const bottom = patch.data[((h - 1) * w + col) * 4 + channel]
-        const skin = top * (1 - v) + bottom * v
+        const skin = top[channel] * (1 - v) + bottom[channel] * v
         fill.data[i + channel] += (skin - fill.data[i + channel]) * alpha
       }
       patch.data[i + 3] *= alpha
@@ -71,7 +93,7 @@ function extract(base: CanvasRenderingContext2D, mask: PortraitRig[Feature]) {
   }
   layer.putImageData(patch, 0, 0)
   base.putImageData(fill, x, y)
-  return { canvas: layer.canvas, x, y, cx, cy, rx, ry }
+  return { canvas: layer.canvas, x, y, cx, cy, rx, ry, ink }
 }
 
 type Pose = ReturnType<PortraitMotion['sample']>
@@ -129,6 +151,18 @@ export class PortraitLayers {
     for (const eye of [left, right]) {
       ctx.save()
       ctx.translate(eye.cx + pose.gazeX * eye.rx * 0.11, eye.cy + (pose.gazeY * 0.08 + (1 - pose.openness) * 0.24) * eye.ry)
+      // The lash line covers the iris as the lids meet.
+      const visible = Math.max(0, Math.min(1, (pose.openness - 0.18) / 0.36))
+      if (visible < 1) {
+        ctx.globalAlpha = 1 - visible
+        ctx.beginPath()
+        ctx.moveTo(-eye.rx * 0.72, 0)
+        ctx.quadraticCurveTo(0, eye.ry * 0.32, eye.rx * 0.72, 0)
+        ctx.quadraticCurveTo(0, eye.ry * 0.04, -eye.rx * 0.72, 0)
+        ctx.fillStyle = eye.ink
+        ctx.fill()
+      }
+      ctx.globalAlpha = visible
       ctx.scale(1, pose.openness)
       ctx.drawImage(eye.canvas, eye.x - eye.cx, eye.y - eye.cy)
       ctx.restore()
