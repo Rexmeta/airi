@@ -15,6 +15,8 @@ import { DropShadowFilter } from 'pixi-filters'
 import { onMounted, onUnmounted, shallowRef, useTemplateRef, watch } from 'vue'
 
 import { DEFAULT_TACHIE_EMOTION, isTachieEmotion } from '../../../constants/emotions'
+import { PortraitLayers } from '../../../portrait/layers'
+import { PortraitMotion } from '../../../portrait/motion'
 import { useTachie } from '../../../stores/tachie'
 import {
   loadTachieZip,
@@ -22,6 +24,7 @@ import {
 } from '../../../utils/tachie-archive'
 
 interface MountedTachie {
+  portrait?: { layers: PortraitLayers, motion: PortraitMotion }
   assets: TachieLoadedAssets
   sprite: Sprite
   textures: Map<TachieEmotion, Texture>
@@ -29,6 +32,8 @@ interface MountedTachie {
 
 const props = withDefaults(defineProps<{
   app: Application
+  cursorPosition?: { x: number, y: number }
+  mouthOpenSize?: number
   modelSrc?: string
   modelId?: string
   width: number
@@ -46,6 +51,7 @@ const props = withDefaults(defineProps<{
 
 const emit = defineEmits<{
   error: [value: unknown]
+  rigged: [value: boolean]
 }>()
 
 const componentState = defineModel<'pending' | 'loading' | 'mounted'>('state', { default: 'pending' })
@@ -63,6 +69,52 @@ const shadowFilter = new DropShadowFilter({
 let loadSequence = 0
 let loadAbortController: AbortController | undefined
 let shadowAnimationFrame = 0
+let portraitFrame = 0
+let gazeX = 0
+let gazeY = 0
+
+function updateGaze() {
+  const cursor = props.cursorPosition
+  const model = currentModel.value
+  const rig = model?.assets.rig
+  if (!cursor || !model || !rig) {
+    gazeX = gazeY = 0
+    return
+  }
+  const bounds = props.app.view.getBoundingClientRect()
+  const x = cursor.x - window.scrollX - bounds.left - model.sprite.x
+  const y = cursor.y - window.scrollY - bounds.top - model.sprite.y
+  const eyeX = ((rig.left.x + rig.right.x) / 2 - 0.5) * model.sprite.width
+  const eyeY = ((rig.left.y + rig.right.y) / 2 - 0.5) * model.sprite.height
+  gazeX = (x - eyeX) / Math.max(1, bounds.width / 2)
+  gazeY = (y - eyeY) / Math.max(1, bounds.height / 2)
+}
+
+function syncPortrait() {
+  cancelAnimationFrame(portraitFrame)
+  const model = currentModel.value
+  const portrait = model?.portrait
+  if (!model || !portrait || props.paused)
+    return
+
+  updateGaze()
+  let lastMs: number | undefined
+  const frame = (nowMs: number) => {
+    if (model !== currentModel.value || props.paused)
+      return
+
+    const deltaMs = nowMs - (lastMs ?? nowMs)
+    lastMs = nowMs
+    portrait.layers.draw(portrait.motion.sample(deltaMs / 1000, gazeX, gazeY, props.mouthOpenSize ?? 0))
+    model.sprite.texture.update()
+    if (props.themeColorsHueDynamic && props.shadowEnabled)
+      applyShadow(model)
+    else
+      render()
+    portraitFrame = requestAnimationFrame(frame)
+  }
+  portraitFrame = requestAnimationFrame(frame)
+}
 
 function render() {
   try {
@@ -87,6 +139,7 @@ function applyTransform(model = currentModel.value) {
     props.width / 2 + position.value.x,
     props.height / 2 + position.value.y,
   )
+  updateGaze()
   render()
 }
 
@@ -116,6 +169,9 @@ function stopDynamicShadow() {
 }
 
 function updateDynamicShadow() {
+  // An animated portrait already updates its shadow in the same frame as its texture.
+  if (currentModel.value?.portrait && !props.paused)
+    return
   applyShadow()
   if (props.themeColorsHueDynamic && props.shadowEnabled && !props.paused)
     shadowAnimationFrame = requestAnimationFrame(updateDynamicShadow)
@@ -159,8 +215,15 @@ function createMountedModel(assets: TachieLoadedAssets): MountedTachie {
 
   const textures = new Map<TachieEmotion, Texture>()
   try {
+    let portrait: MountedTachie['portrait']
     for (const [emotion, image] of assets.images) {
-      const texture = PixiTexture.from(image.source)
+      if (assets.rig) {
+        const layers = new PortraitLayers(image.source, assets.rig)
+        const motion = new PortraitMotion()
+        layers.draw(motion.sample(0, 0, 0, 0))
+        portrait = { layers, motion }
+      }
+      const texture = PixiTexture.from(portrait?.layers.canvas ?? image.source)
       // Force the upload now so later emotion changes do not pay a first-use
       // texture upload cost or reveal a decode failure mid-conversation.
       props.app.renderer.texture.bind(texture.baseTexture)
@@ -173,7 +236,7 @@ function createMountedModel(assets: TachieLoadedAssets): MountedTachie {
 
     const sprite = new Sprite(neutralTexture)
     sprite.anchor.set(0.5)
-    return { assets, sprite, textures }
+    return { assets, sprite, textures, portrait }
   }
   catch (error) {
     for (const texture of textures.values())
@@ -214,11 +277,10 @@ async function loadModel() {
     applyTransform(nextModel)
     applyShadow(nextModel)
     nextModel.sprite.visible = true
-    render()
-
     const previousModel = currentModel.value
     currentModel.value = nextModel
     disposeMountedModel(previousModel)
+    render()
     componentState.value = 'mounted'
   }
   catch (error) {
@@ -239,12 +301,16 @@ async function loadModel() {
  * Displays the requested AIRI emotion, falling back to the required neutral
  * image when the archive does not provide that state.
  */
-function setEmotion(emotion: string, _intensity = 1): TachieEmotion | undefined {
+function setEmotion(emotion: string, intensity = 1): TachieEmotion | undefined {
   const model = currentModel.value
   if (!model)
     return undefined
 
   const requested = isTachieEmotion(emotion) ? emotion : DEFAULT_TACHIE_EMOTION
+  if (model.portrait) {
+    model.portrait.motion.react(requested, intensity)
+    return requested
+  }
   const resolved = model.textures.has(requested) ? requested : DEFAULT_TACHIE_EMOTION
   const texture = model.textures.get(resolved)
   if (!texture)
@@ -255,6 +321,9 @@ function setEmotion(emotion: string, _intensity = 1): TachieEmotion | undefined 
   return resolved
 }
 
+watch(currentModel, model => emit('rigged', Boolean(model?.portrait)))
+watch([currentModel, () => props.paused], syncPortrait)
+watch(() => props.cursorPosition, updateGaze)
 watch(() => props.modelSrc, () => void loadModel(), { immediate: true })
 watch(
   [() => props.width, () => props.height, position, scale],
@@ -266,14 +335,17 @@ watch(
   () => applyShadow(),
 )
 watch(
-  [() => props.themeColorsHueDynamic, () => props.shadowEnabled, () => props.paused],
+  [currentModel, () => props.themeColorsHueDynamic, () => props.shadowEnabled, () => props.paused],
   syncDynamicShadow,
 )
 
 onMounted(syncDynamicShadow)
 
 onUnmounted(() => {
+  if (currentModel.value?.portrait)
+    emit('rigged', false)
   loadSequence++
+  cancelAnimationFrame(portraitFrame)
   loadAbortController?.abort()
   stopDynamicShadow()
   disposeMountedModel(currentModel.value)

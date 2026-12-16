@@ -221,6 +221,9 @@ viewUpdateCleanups.push(live2dStore.onShouldUpdateView(async () => {
 }))
 
 const audioAnalyser = ref<AnalyserNode>()
+const riggedPortrait = ref(false)
+const usesMouthInput = computed(() => stageModelRenderer.value === 'live2d'
+  || (stageModelRenderer.value === 'tachie' && riggedPortrait.value))
 const lipSyncStarted = ref(false)
 const lipSyncLoopId = ref<number>()
 const live2dLipSync = ref<Live2DLipSync>()
@@ -521,7 +524,7 @@ function resetLive2dLipSync() {
 }
 
 function syncLipSyncLoop() {
-  if (stageModelRenderer.value === 'live2d' && !props.paused && lipSyncStarted.value) {
+  if (usesMouthInput.value && !props.paused && lipSyncStarted.value) {
     startLipSyncLoop()
     return
   }
@@ -530,7 +533,7 @@ function syncLipSyncLoop() {
 }
 
 async function setupLipSync() {
-  if (stageModelRenderer.value !== 'live2d') {
+  if (!usesMouthInput.value) {
     resetLive2dLipSync()
     return
   }
@@ -634,12 +637,12 @@ useEventListener(['click', 'touchstart', 'keydown'], resumeAudioContextOnInterac
 //   await getDb()
 // })
 
-watch([stageModelRenderer, () => props.paused], ([renderer]) => {
+watch([stageModelRenderer, () => props.paused, usesMouthInput], ([renderer]) => {
   if (renderer === 'godot') {
     componentState.value = 'mounted'
   }
 
-  if (renderer !== 'live2d') {
+  if (!usesMouthInput.value) {
     resetLive2dLipSync()
     return
   }
@@ -780,6 +783,8 @@ defineExpose({
         v-if="stageModelRenderer === 'tachie' && showStage"
         ref="tachieSceneRef"
         v-model:state="componentState"
+        :cursor-position="cursorPosition"
+        :mouth-open-size="mouthOpenSize"
         :background-url="activeBackgroundUrl"
         min-w="50% <lg:full"
         h-full w-full flex-1
@@ -788,6 +793,7 @@ defineExpose({
         :paused="paused"
         :theme-colors-hue="themeColorsHue"
         :theme-colors-hue-dynamic="themeColorsHueDynamic"
+        @rigged="riggedPortrait = $event"
         @error="reportStageRenderError"
       />
       <MMDScene

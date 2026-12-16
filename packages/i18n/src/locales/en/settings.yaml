@@ -219,12 +219,34 @@ analytics:
   disabled:
     title: Analytics disabled for this development build
 model-select:
+  portrait:
+    menu: Image avatar
+    title: Rig an image avatar
+    hint: Select a region and drag it into place. Cover each eye and the mouth. Set the dividing line below the chin.
+    estimated: No face detected. Check the estimated positions.
+    left: Left eye
+    right: Right eye
+    mouth: Mouth
+    neck: Head and torso
+    width: Width
+    height: Height
+    split: Neck position
+    preview: Test motion
+    test: Move the pointer over the avatar. The preview simulates speech and blinking.
+    edit: Edit layers
+    reset: Reset
+    export: Download PNG layers
+    save: Add model
+    cancel: Cancel
+    file-error: Use a visible PNG, JPEG or WebP portrait up to 20 MiB. Each side must be at least 64 pixels.
+    save-error: Could not save the portrait. Check available storage and try again.
   panel-callout:
     support-status-header: We support both 2D and 3D models
     support-status: >
       Click {select-button} to select or import models.
       Currently, {zip} (for Live2D and Spine models), {vrm} (for VRM models),
       and {mmd} (for MMD models, zipped with their textures) are supported.
+      For an image avatar, choose a front-facing PNG, JPEG or WebP portrait.
     model-type-example: >
       Neuro-sama uses 2D model driven by framework developed by Live2D Inc,
       while Grok Ani (in Grok Companion) uses 3D model driven by VRM / MMD open formats.

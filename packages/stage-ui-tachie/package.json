@@ -41,6 +41,7 @@
     "fflate": "catalog:",
     "pinia": "catalog:",
     "pixi-filters": "catalog:",
+    "valibot": "catalog:",
     "vue": "catalog:"
   },
   "devDependencies": {

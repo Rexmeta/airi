@@ -16,6 +16,7 @@
   },
   "exports": {
     ".": "./src/index.ts",
+    "./portrait": "./src/backends/portrait.ts",
     "./types": "./src/types.ts"
   },
   "scripts": {

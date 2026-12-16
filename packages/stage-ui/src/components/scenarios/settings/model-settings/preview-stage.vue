@@ -267,6 +267,7 @@ const cursorPosition = computed(() => ({
       <TachieScene
         ref="tachieSceneRef"
         v-model:state="tachieComponentState"
+        :cursor-position="cursorPosition"
         :model-src="stageModelSelectedUrl"
         :model-id="stageModelSelected"
         :theme-colors-hue="themeColorsHue"

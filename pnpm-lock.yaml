@@ -5218,6 +5218,9 @@ importers:
       '@proj-airi/model-driver-magic-live2d':
         specifier: workspace:^
         version: link:../model-driver-magic-live2d
+      '@proj-airi/model-driver-mediapipe':
+        specifier: workspace:^
+        version: link:../model-driver-mediapipe
       '@proj-airi/motion-driver-magic':
         specifier: workspace:^
         version: link:../motion-driver-magic
@@ -5936,6 +5939,9 @@ importers:
       pixi-filters:
         specifier: 'catalog:'
         version: 4.2.0(5af797a0b5bd919a06578c24a7479046)
+      valibot:
+        specifier: 'catalog:'
+        version: 1.5.0(typescript@6.0.3)
       vue:
         specifier: 'catalog:'
         version: 3.5.46(typescript@6.0.3)

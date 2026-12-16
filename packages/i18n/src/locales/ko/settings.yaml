@@ -106,10 +106,32 @@ analytics:
   disabled:
     title: 이 개발 빌드에서는 사용 통계가 비활성화되어 있습니다
 model-select:
+  portrait:
+    menu: 이미지 아바타
+    title: 이미지 아바타 리깅
+    hint: 조정할 영역을 선택해 끌어 놓으세요. 눈과 입이 각각 타원에 들어오도록 맞추고, 턱 아래에 구분선을 놓으세요.
+    estimated: 얼굴을 인식하지 못해 위치를 추정했습니다. 각 영역을 확인하세요.
+    left: 화면 왼쪽 눈
+    right: 화면 오른쪽 눈
+    mouth: 입
+    neck: 머리와 몸통
+    width: 너비
+    height: 높이
+    split: 목 위치
+    preview: 동작 미리보기
+    test: 아바타 위에서 포인터를 움직여 보세요. 미리보기에서는 말할 때의 입 모양과 눈 깜빡임을 재현합니다.
+    edit: 레이어 편집
+    reset: 초기화
+    export: PNG 레이어 받기
+    save: 모델 추가
+    cancel: 취소
+    file-error: 20MiB 이하의 PNG, JPEG 또는 WebP 이미지를 선택하세요. 가로와 세로 모두 64픽셀 이상이고 그림이 보여야 합니다.
+    save-error: 저장하지 못했습니다. 저장 공간을 확인한 뒤 다시 시도하세요.
   panel-callout:
     support-status-header: 2D 모델과 3D 모델을 모두 지원합니다
     support-status: >
       {select-button}을(를) 클릭하여 모델을 선택하거나 가져오세요. 현재 {zip}(Live2D 및 Spine 모델용), {vrm}(VRM 모델용), {mmd}(MMD 모델용, 텍스처와 함께 압축)를 지원합니다.
+      이미지 아바타에는 정면을 바라보는 PNG, JPEG 또는 WebP 이미지를 사용하세요.
     model-type-example: >
       Neuro-sama는 Live2D Inc의 프레임워크로 구동되는 2D 모델을 사용합니다. Grok Companion의 Grok Ani는 VRM / MMD 개방형 형식의 3D 모델을 사용합니다.
   select-model:

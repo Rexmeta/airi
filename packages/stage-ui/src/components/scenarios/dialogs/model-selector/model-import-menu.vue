@@ -6,7 +6,7 @@ import { validateLive2DZip } from '@proj-airi/stage-ui-live2d'
 import { TACHIE_ARCHIVE_SUFFIX, validateTachieZip } from '@proj-airi/stage-ui-tachie'
 import { useFileDialog } from '@vueuse/core'
 import { DropdownMenuContent, DropdownMenuItem, DropdownMenuPortal, DropdownMenuRoot, DropdownMenuTrigger } from 'reka-ui'
-import { ref } from 'vue'
+import { defineAsyncComponent, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import Live2DReportModal from './reports/live2d/modal.vue'
@@ -153,6 +153,16 @@ async function handleAddMMDModel(file: FileList | null) {
   }
 }
 
+const PortraitImport = defineAsyncComponent(() => import('./portrait-import.vue'))
+const portraitFile = ref<File>()
+const portraitDialog = useFileDialog({ accept: 'image/png,image/jpeg,image/webp', multiple: false, reset: true })
+portraitDialog.onChange(files => portraitFile.value = files?.[0])
+
+async function savePortrait(file: File) {
+  const model = await displayModelStore.addDisplayModel(DisplayModelFormat.TachieZip, file)
+  emit('imported', model.id)
+}
+
 const live2dDialog = useFileDialog({ accept: '.zip', multiple: false, reset: true })
 const vrmDialog = useFileDialog({ accept: '.vrm', multiple: false, reset: true })
 const spineDialog = useFileDialog({ accept: '.zip', multiple: false, reset: true })
@@ -167,6 +177,7 @@ mmdDialog.onChange(handleAddMMDModel)
 </script>
 
 <template>
+  <PortraitImport v-if="portraitFile" :file="portraitFile" :save="savePortrait" @close="portraitFile = undefined" />
   <Live2DReportModal
     v-model:open="showReportModal"
     :report="validationReport"
@@ -182,7 +193,7 @@ mmdDialog.onChange(handleAddMMDModel)
       bg="neutral-400/20 hover:neutral-400/45 active:neutral-400/60 dark:neutral-700/50 hover:dark:neutral-700/65 active:dark:neutral-700/90"
       flex items-center justify-center gap-1 rounded-lg px-2 py-1 backdrop-blur-sm
       transition="colors duration-200 ease-in-out"
-      aria-label="Options for Display Models"
+      :aria-label="t('settings.model-select.select-model.import')"
     >
       <div i-solar:add-circle-bold />
       <div>{{ t('settings.model-select.select-model.import') }}</div>
@@ -198,61 +209,24 @@ mmdDialog.onChange(handleAddMMDModel)
         :side-offset="8"
       >
         <DropdownMenuItem
+          v-for="item in [
+            { label: t('settings.model-select.portrait.menu'), dialog: portraitDialog },
+            { label: 'Live2D', dialog: live2dDialog },
+            { label: 'VRM', dialog: vrmDialog },
+            { label: 'Spine', dialog: spineDialog },
+            { label: 'MMD', dialog: mmdDialog },
+            { label: 'Tachie', dialog: tachieDialog },
+          ]"
+          :key="item.label"
           :class="[
-            'data-[disabled]:text-mauve8 relative flex cursor-pointer select-none items-center rounded-md px-3 py-2 leading-none outline-none data-[disabled]:pointer-events-none',
-            'text-base sm:text-sm',
+            'relative flex cursor-pointer select-none items-center rounded-md px-3 py-2 outline-none',
+            'text-base sm:text-sm transition-colors duration-200 ease-in-out',
             'data-[highlighted]:bg-primary-300/20 dark:data-[highlighted]:bg-primary-100/20',
             'data-[highlighted]:text-primary-400 dark:data-[highlighted]:text-primary-200',
           ]"
-          transition="colors duration-200 ease-in-out"
-          @click="live2dDialog.open()"
+          @select="item.dialog.open()"
         >
-          Live2D
-        </DropdownMenuItem>
-        <DropdownMenuItem
-          :class="[
-            'data-[disabled]:text-mauve8 relative flex cursor-pointer select-none items-center rounded-md px-3 py-2 leading-none outline-none data-[disabled]:pointer-events-none',
-            'text-base sm:text-sm',
-            'data-[highlighted]:bg-primary-300/20 dark:data-[highlighted]:bg-primary-100/20',
-            'data-[highlighted]:text-primary-400 dark:data-[highlighted]:text-primary-200',
-          ]"
-          transition="colors duration-200 ease-in-out" @click="vrmDialog.open()"
-        >
-          VRM
-        </DropdownMenuItem>
-        <DropdownMenuItem
-          :class="[
-            'data-[disabled]:text-mauve8 relative flex cursor-pointer select-none items-center rounded-md px-3 py-2 leading-none outline-none data-[disabled]:pointer-events-none',
-            'text-base sm:text-sm',
-            'data-[highlighted]:bg-primary-300/20 dark:data-[highlighted]:bg-primary-100/20',
-            'data-[highlighted]:text-primary-400 dark:data-[highlighted]:text-primary-200',
-          ]"
-          transition="colors duration-200 ease-in-out" @click="spineDialog.open()"
-        >
-          Spine
-        </DropdownMenuItem>
-        <DropdownMenuItem
-          :class="[
-            'data-[disabled]:text-mauve8 relative flex cursor-pointer select-none items-center rounded-md px-3 py-2 leading-none outline-none data-[disabled]:pointer-events-none',
-            'text-base sm:text-sm',
-            'data-[highlighted]:bg-primary-300/20 dark:data-[highlighted]:bg-primary-100/20',
-            'data-[highlighted]:text-primary-400 dark:data-[highlighted]:text-primary-200',
-          ]"
-          transition="colors duration-200 ease-in-out" @click="mmdDialog.open()"
-        >
-          MMD
-        </DropdownMenuItem>
-        <DropdownMenuItem
-          :class="[
-            'data-[disabled]:text-mauve8 relative flex cursor-pointer select-none items-center rounded-md px-3 py-2 leading-none outline-none data-[disabled]:pointer-events-none',
-            'text-base sm:text-sm',
-            'data-[highlighted]:bg-primary-300/20 dark:data-[highlighted]:bg-primary-100/20',
-            'data-[highlighted]:text-primary-400 dark:data-[highlighted]:text-primary-200',
-          ]"
-          transition="colors duration-200 ease-in-out"
-          @click="tachieDialog.open()"
-        >
-          Tachie
+          {{ item.label }}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenuPortal>

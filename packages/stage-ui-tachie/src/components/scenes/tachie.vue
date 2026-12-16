@@ -11,6 +11,8 @@ import TachieModel from './tachie/model.vue'
 import { useTachie } from '../../stores/tachie'
 
 const props = defineProps<{
+  cursorPosition?: { x: number, y: number }
+  mouthOpenSize?: number
   modelSrc?: string
   modelId?: string
   /** Scene painted inside the canvas, behind the model. */
@@ -24,6 +26,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   error: [value: unknown]
+  rigged: [value: boolean]
 }>()
 
 const componentState = defineModel<'pending' | 'loading' | 'mounted'>('state', { default: 'pending' })
@@ -66,6 +69,8 @@ defineExpose({
         ref="model"
         v-model:state="componentStateModel"
         :app="app"
+        :cursor-position="cursorPosition"
+        :mouth-open-size="mouthOpenSize"
         :model-src="modelSrc"
         :model-id="modelId"
         :width="width"
@@ -74,6 +79,7 @@ defineExpose({
         :shadow-enabled="effectiveShadowEnabled"
         :theme-colors-hue="themeColorsHue"
         :theme-colors-hue-dynamic="themeColorsHueDynamic"
+        @rigged="emit('rigged', $event)"
         @error="emit('error', $event)"
       />
     </TachieCanvas>

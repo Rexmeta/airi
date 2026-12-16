@@ -1,7 +1,11 @@
+import type { PortraitRig } from '../portrait/rig'
+
 import { errorMessageFrom } from '@moeru/std'
-import { unzip } from 'fflate'
+import { strFromU8, unzip } from 'fflate'
 
 import { DEFAULT_TACHIE_EMOTION, isTachieEmotion, TACHIE_EMOTIONS } from '../constants/emotions'
+import { portraitSize } from '../portrait/layers'
+import { parseRig } from '../portrait/rig'
 
 /** Required compound extension for locally imported Tachie archives. */
 export const TACHIE_ARCHIVE_SUFFIX = '.tachie.zip'
@@ -51,6 +55,8 @@ export interface TachieDecodedImage {
 
 /** Fully decoded, dimension-checked images ready for an atomic model switch. */
 export interface TachieLoadedAssets {
+  /** Present only for a rigged, single-image portrait. */
+  rig?: PortraitRig
   /** Recognized images keyed by AIRI emotion. */
   images: Map<typeof TACHIE_EMOTIONS[number], TachieDecodedImage>
   /** Shared width of every recognized image in physical pixels. */
@@ -215,6 +221,7 @@ export function resolveTachieArchiveLayout(paths: string[]): TachieArchiveLayout
     .map(emotion => entryByEmotion.get(emotion))
     .filter(entry => entry !== undefined)
   const recognizedPaths = new Set(entries.map(entry => entry.path))
+  recognizedPaths.add(portraitPath(wrappingDirectory))
   const ignoredEntries = meaningfulPaths.filter(path => !recognizedPaths.has(path))
 
   return {
@@ -223,6 +230,10 @@ export function resolveTachieArchiveLayout(paths: string[]): TachieArchiveLayout
     ignoredEntries,
     wrappingDirectory,
   }
+}
+
+function portraitPath(directory?: string) {
+  return directory ? `${directory}/airi-portrait.json` : 'airi-portrait.json'
 }
 
 function imageDimensions(source: TachieImageSource) {
@@ -279,7 +290,11 @@ function unzipAsync(data: Uint8Array): Promise<Record<string, Uint8Array>> {
   return new Promise((resolve, reject) => {
     try {
       unzip(data, {
-        filter: file => !file.name.endsWith('/') && !file.name.endsWith('\\'),
+        filter: (file) => {
+          if (archivePathSegments(file.name).at(-1) === 'airi-portrait.json' && file.originalSize > 4096)
+            throw new Error('Portrait rig exceeds 4 KiB.')
+          return !file.name.endsWith('/') && !file.name.endsWith('\\')
+        },
       }, (error, files) => {
         if (error) {
           reject(error)
@@ -340,17 +355,26 @@ async function inspectTachieArchive(
     }
   }
 
-  const maxTextureSize = options.maxTextureSize ?? maxTextureSizeFromBrowser()
-  if (maxTextureSize <= 0) {
-    errors.push('WebGL is unavailable, so Tachie textures cannot be rendered.')
-    return {
-      archiveBytes,
-      detected: layout.entries,
-      errors,
-      ignoredEntries: layout.ignoredEntries,
-      warnings,
+  let rig: PortraitRig | undefined
+  const manifest = Object.entries(files).find(([path]) => normalizedArchivePath(path) === portraitPath(layout.wrappingDirectory))
+  if (manifest) {
+    try {
+      rig = parseRig(JSON.parse(strFromU8(manifest[1])))
+      if (layout.entries.length !== 1)
+        errors.push('A portrait rig requires exactly one neutral image.')
+    }
+    catch {
+      errors.push('Invalid portrait rig.')
     }
   }
+
+  let maxTextureSize = options.maxTextureSize ?? maxTextureSizeFromBrowser()
+  if (rig && maxTextureSize > portraitSize)
+    maxTextureSize = portraitSize
+  if (maxTextureSize <= 0)
+    errors.push('WebGL is unavailable, so Tachie textures cannot be rendered.')
+  if (errors.length > 0)
+    return { archiveBytes, detected: layout.entries, errors, ignoredEntries: layout.ignoredEntries, warnings }
 
   const extractedImagesByPath = new Map(
     Object.entries(files).map(([path, bytes]) => [normalizedArchivePath(path), bytes]),
@@ -421,6 +445,7 @@ async function inspectTachieArchive(
   }
 
   const assets: TachieLoadedAssets = {
+    rig,
     images,
     width,
     height,

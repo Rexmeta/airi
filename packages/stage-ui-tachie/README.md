@@ -1,7 +1,6 @@
 # `@proj-airi/stage-ui-tachie`
 
-Tachie scene rendering for characters represented by a small set of complete,
-static emotion images.
+Tachie renders a rigged portrait or a set of static emotion images.
 
 ## What it does
 
@@ -49,10 +48,23 @@ import { TachieScene } from '@proj-airi/stage-ui-tachie'
 </template>
 ```
 
-## When to use it
+## Rig a portrait
 
-Use Tachie for low-asset characters whose visual state can be represented by
-one complete image per emotion.
+1. In the model selector, choose **Import** and **Image avatar**.
+2. Choose a PNG, JPEG or WebP file up to 20 MiB. Use one front-facing character with a transparent background and a closed mouth.
+3. Drag each ellipse over its feature. Adjust its width and height to include the outline.
+4. Place the line below the chin. Test the motion and adjust the masks.
+5. Choose **Download PNG layers** for separate head, torso, left eye, right eye and mouth images.
+6. Choose **Add model**, then pick the new model.
 
-Do not use it for layered sprites, rigged animation, lip-sync, or parameterized
-eye and body tracking. Use Live2D, Spine, VRM, or MMD for those models.
+The browser runs MediaPipe locally. If it finds no face, the editor estimates the positions from contrast and the visible silhouette.
+The importer scales the longer side to at most 1536 pixels. Both sides must retain at least 64 pixels.
+
+The model stores the image as `neutral.png` and the rig as `airi-portrait.json`.
+Version 1 stores the neck height and three ellipses, each with a center and two radii.
+All coordinates use fractions of the image width or height. The origin is the top left.
+The renderer reconstructs the five layers on load. The PNG export is a separate editing aid.
+
+The neck line splits the entire image. A painted background moves with the character.
+Glasses, overlapping hair or a side view can interfere with the masks.
+For independent hair strands, a full skeleton or separate phoneme shapes, use an authored Live2D, Spine or VRM model.
