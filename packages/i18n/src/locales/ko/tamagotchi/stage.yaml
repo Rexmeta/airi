@@ -286,3 +286,34 @@ weather-tool-call:
     snow: 눈
     extreme-snow: 폭설
     thunderstorm: 뇌우
+lecture:
+  collapse: 접기
+  expand: 펼치기
+  title: 강의 모드
+  close: 종료
+  hint: Windows에서 PowerPoint 슬라이드 쇼를 하나만 켜거나 PPTX를 열어 직접 페이지를 맞추세요. 발표자 노트를 소리 내어 읽습니다. 설정한 서비스에 따라 음성 합성에는 낭독문, 질문 답변에는 현재 슬라이드 본문과 노트 및 질문, 음성 인식에는 녹음이 전달됩니다.
+  connect: PowerPoint 연결
+  file: PPTX 열기
+  waiting: PowerPoint 슬라이드 쇼를 기다리는 중…
+  multiple: 슬라이드 쇼를 하나만 남기고 다시 연결하세요.
+  ended: 슬라이드 쇼가 끝났습니다. 다시 시작하려면 연결하세요.
+  unavailable: PowerPoint에 연결할 수 없습니다. PPTX 파일을 열어 보세요.
+  invalid: 암호가 없는 500장 이하, 100MiB 이하의 PPTX를 선택하세요.
+  cancel: 취소
+  manual: 수동
+  previous: 이전
+  next: 다음
+  empty: 발표자 노트가 없습니다. 이 슬라이드에 관해 질문할 수 있습니다.
+  reading: 설명 중
+  thinking: 답변 준비 중…
+  voice: 캐릭터 음성, 볼륨, 음성 합성 설정을 확인하고 다시 시도하세요.
+  model: 대화 모델 설정과 연결 상태를 확인하고 다시 시도하세요.
+  question: 교육생의 질문을 입력하세요
+  hearing: 마이크와 음성 인식 설정을 확인하거나 질문을 입력하세요.
+  pause: 일시 정지
+  resume: 이어 읽기
+  replay: 다시 읽기
+  questions: 질문 받기
+  record: 녹음
+  stop: 녹음 종료
+  send: 답변하기

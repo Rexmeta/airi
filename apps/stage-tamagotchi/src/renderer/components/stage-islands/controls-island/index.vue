@@ -33,6 +33,7 @@ import { useControlsIslandPlacement } from './use-controls-island-placement'
 import { useControlsIslandSignIn } from './use-controls-island-sign-in'
 
 interface Emits {
+  lecture: []
   /** Reports whether an active interaction must delay placement changes. */
   interactionChange: [active: boolean]
 }
@@ -43,6 +44,7 @@ const props = withDefaults(defineProps<{
    * page owns the cursor signals and decides this.
    */
   cursorAway?: boolean
+  lectureActive?: boolean
 }>(), {
   cursorAway: false,
 })
@@ -355,6 +357,15 @@ const startDraggingWindow = linuxWindow ? undefined : defineInvoke(context.value
           <IndicatorMicVolume v-if="listening" color-class="" :class="iconClass" />
           <span v-else :class="['i-mingcute:mic-off-line', iconClass]" />
         </Transition>
+      </DockButton>
+
+      <DockButton
+        data-testid="controls-island-lecture"
+        :label="t('tamagotchi.stage.lecture.title')"
+        :pressed="props.lectureActive"
+        @click="emit('lecture')"
+      >
+        <span :class="['i-solar:presentation-graph-linear', iconClass]" />
       </DockButton>
 
       <ControlsIslandChatButton :icon-class="iconClass" />

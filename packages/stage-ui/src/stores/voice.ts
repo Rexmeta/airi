@@ -300,6 +300,38 @@ export const useVoiceStore = defineStore('voice', () => {
     return result
   }
 
+  /** Speaks plain text with the character voice, without creating a chat message or running tools. */
+  async function readAloud(text: string, signal: AbortSignal) {
+    signal.throwIfAborted()
+    const turn = { sessionId: sessions.activeSessionId, turnId: crypto.randomUUID() }
+    if (!turn.sessionId || activeTurns.value.length)
+      throw new Error('The stage voice is unavailable')
+
+    const { response } = getResponse(turn)
+    let heard = false
+    const stop = () => response.cancel('Reading stopped')
+    signal.addEventListener('abort', stop, { once: true })
+    response.subscribe((event) => {
+      if (event.type === 'playback-start')
+        heard = true
+    })
+    try {
+      startResponse(turn)
+      getSpeech(turn)?.write(text)
+      const outcome = await finishResponse(turn)
+      signal.throwIfAborted()
+      if (!heard || outcome !== 'finished')
+        throw new Error('Speech did not play')
+    }
+    finally {
+      signal.removeEventListener('abort', stop)
+      if (!response.closed) {
+        stop()
+        await finishResponse(turn)
+      }
+    }
+  }
+
   /**
    * Publishes the microphone level while a voice message records, a speech input captures, or a control monitors the level.
    * A device change or the end of capture stops the current observation. The returned function stops publication.
@@ -721,5 +753,5 @@ export const useVoiceStore = defineStore('voice', () => {
     void stopListening()
   })
 
-  return { controller, state, transcript, error, drafts, activeTurns, callActive, callMuted, startCall, endCall, setCallMuted, beginInput, beginManual, endInput, cancelInput, sendDraft, discardDraft, startResponse, getSpeech, finishResponse, interrupt, connectOutput, connectSpeechNode, connectTools, startListening, stopListening, resolveWakeTarget }
+  return { controller, state, transcript, error, drafts, activeTurns, callActive, callMuted, startCall, endCall, setCallMuted, beginInput, beginManual, endInput, cancelInput, sendDraft, discardDraft, startResponse, getSpeech, finishResponse, readAloud, interrupt, connectOutput, connectSpeechNode, connectTools, startListening, stopListening, resolveWakeTarget }
 })

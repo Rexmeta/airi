@@ -458,3 +458,34 @@ weather-tool-call:
     snow: Snow
     extreme-snow: Heavy snow
     thunderstorm: Thunderstorm
+lecture:
+  collapse: Collapse
+  expand: Expand
+  title: Lecture mode
+  close: Exit
+  hint: Start one PowerPoint slide show on Windows or open a PPTX and match the slides manually. AIRI reads the notes aloud. Your configured providers receive the narration, questions, current slide text and notes, or recorded audio according to their role.
+  connect: Follow PowerPoint
+  file: Open PPTX
+  waiting: Waiting for a PowerPoint slide show…
+  multiple: Keep only one slide show open and reconnect.
+  ended: Slide show ended. Reconnect to present again.
+  unavailable: Cannot read PowerPoint. Try opening the PPTX file.
+  invalid: Choose an unencrypted PPTX with up to 500 slides and 100 MiB.
+  cancel: Cancel
+  manual: Manual
+  previous: Previous
+  next: Next
+  empty: No notes. You can still ask about this slide.
+  reading: Reading
+  thinking: Preparing answer…
+  voice: Check your character voice, volume and speech provider, then try again.
+  model: Check your chat model and connection, then try again.
+  question: Enter a learner’s question
+  hearing: Check the microphone and transcription provider, or type a question.
+  pause: Pause
+  resume: Resume
+  replay: Read again
+  questions: Ask a question
+  record: Record
+  stop: Stop recording
+  send: Answer
