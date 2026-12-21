@@ -34,6 +34,7 @@ import { toast } from 'vue-sonner'
 import ChatMagnetFrame from '../components/chat-magnet-frame.vue'
 import FullscreenBackdrop from '../components/fullscreen/fullscreen-backdrop.vue'
 import FullscreenOverlay from '../components/fullscreen/fullscreen-overlay.vue'
+import LecturePanel from '../components/lecture/lecture-panel.vue'
 import AuthStatusIsland from '../components/stage-islands/auth-status-island.vue'
 import ControlsIslandRoot from '../components/stage-islands/controls-island/controls-island-root.vue'
 import ControlsIsland from '../components/stage-islands/controls-island/index.vue'
@@ -61,6 +62,7 @@ const authStatusElement = ref<HTMLElement>()
 const { isOutside: outsideAuthStatus } = useElectronMouseInElement(authStatusElement)
 const controlsIslandRef = ref<InstanceType<typeof ControlsIsland>>()
 const controlsIslandInteractionActive = shallowRef(false)
+const lectureOpen = ref(false)
 const widgetStageRef = ref<InstanceType<typeof WidgetStage>>()
 // The stage canvas alpha tells the sampler which pixels of the window AIRI
 // paints, so it can read the desktop showing through behind the character.
@@ -629,7 +631,7 @@ function handleFadeOnHoverInteractionChange() {
   }
   else {
     const interaction = resolveFadeOnHoverInteraction({
-      alwaysOnTop: alwaysOnTop.value,
+      alwaysOnTop: alwaysOnTop.value || lectureOpen.value,
       cursorInsideWindow: !isOutsideWindow.value,
       // NOTICE:
       // On native Wayland the polled cursor position can stick stale (#2521),
@@ -638,7 +640,7 @@ function handleFadeOnHoverInteractionChange() {
       // so the controls menu can never open. Keep the window interactive.
       // Removal: reliable Wayland cursor reporting or Linux `forward` support.
       clickThroughAvailable: !isWayland.value,
-      enabled: fadeOnHoverEnabled.value,
+      enabled: fadeOnHoverEnabled.value && !lectureOpen.value,
       transparentForFade: isTransparent.value,
       transparentForPointer: isTransparentForMouseEvents.value,
     })
@@ -650,7 +652,7 @@ function handleFadeOnHoverInteractionChange() {
 }
 
 watch(
-  [outsideAuthStatus, isOutside, isOutsideFor250Ms, isPointerOverStageCanvas, isAroundWindowBorder, isAroundWindowBorderFor250Ms, isOutsideWindow, isTransparent, isTransparentForMouseEvents, controlsOverlayActive, fadeOnHoverEnabled, alwaysOnTop, stagePaused, isWayland, fullscreenActive],
+  [lectureOpen, outsideAuthStatus, isOutside, isOutsideFor250Ms, isPointerOverStageCanvas, isAroundWindowBorder, isAroundWindowBorderFor250Ms, isOutsideWindow, isTransparent, isTransparentForMouseEvents, controlsOverlayActive, fadeOnHoverEnabled, alwaysOnTop, stagePaused, isWayland, fullscreenActive],
   handleFadeOnHoverInteractionChange,
   { immediate: true },
 )
@@ -664,7 +666,16 @@ useModelSettingsRuntimeOwner({
 const voice = useVoiceStore()
 onScopeDispose(voice.connectTools(() => artistryToolReferences))
 const openInlay = useElectronEventaInvoke(electronOpenInlay)
-useVoiceListening()
+useVoiceListening({ continuous: () => !lectureOpen.value })
+watch([fullscreenActive, stagePaused, () => voice.callActive, stageModelSelectedUrl], () => {
+  lectureOpen.value = false
+})
+
+async function readLecture(text: string, signal: AbortSignal) {
+  if (!widgetStageRef.value || !stageMounted.value)
+    throw new Error('Stage not mounted')
+  await widgetStageRef.value.readAloud(text, signal)
+}
 usePushToTalkShortcut()
 // The inlay stays shown from startup and draws a capsule when any capture starts.
 // This call shows it again after the user hid it. A failed begin never reaches `capturing`.
@@ -757,12 +768,20 @@ const cursorPosition = computed(() => ({
           marker covers the whole box of an element, and this box is the whole window.
         -->
         <ChatMagnetFrame v-if="!fullscreenActive" :magnet="chatMagnet" />
+        <LecturePanel
+          v-if="lectureOpen"
+          :[stageOpaqueAttribute]="true"
+          :speak="readLecture"
+          @close="lectureOpen = false"
+        />
         <div v-show="!fullscreenActive">
           <ControlsIslandRoot :frozen="controlsIslandInteractionActive">
             <ControlsIsland
               ref="controlsIslandRef"
               :cursor-away="cursorAwayFromWindow"
+              :lecture-active="lectureOpen"
               :[stageOpaqueAttribute]="true"
+              @lecture="lectureOpen = !lectureOpen && !voice.callActive"
               @interaction-change="controlsIslandInteractionActive = $event"
             />
           </ControlsIslandRoot>

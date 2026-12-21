@@ -10,6 +10,7 @@ import { createI18n } from 'vue-i18n'
 import { getSpeechBusContext, voiceInputLevel, voiceLevelMonitor, voiceSpeechCommand } from '../services/speech/bus'
 import { useLlmStreamingControlStore } from './ai/chat-llm/streaming-control'
 import { useChatStore } from './chat'
+import { useChatSessionStore } from './chat/session-store'
 import { useSpeechStore } from './modules/speech'
 import { useSettingsAudioDevice } from './settings/audio-device'
 import { useVoiceStore } from './voice'
@@ -241,4 +242,45 @@ it('publishes a requested level only while microphone input holds the microphone
   devices.enabled = false
 
   await expect.poll(() => track.readyState).toBe('ended')
+})
+
+it('reads a passage through character playback and releases the turn on pause', async () => {
+  const pinia = createPinia()
+  let voice!: ReturnType<typeof useVoiceStore>
+  const app = createApp({ setup() {
+    voice = useVoiceStore()
+    return () => null
+  } }).use(pinia).use(createI18n({ legacy: false, locale: 'en', messages: { en: {} }, missingWarn: false, fallbackWarn: false }))
+  app.mount(document.createElement('div'))
+  cleanups.push(() => {
+    app.unmount()
+    disposePinia(pinia)
+  })
+  useChatSessionStore(pinia).activeSessionId = 'lesson'
+  const stop = vi.fn(async () => ({ throughMs: 10 }))
+  const play = vi.fn(() => ({ done: new Promise<{ throughMs: number }>(() => {}), stop }))
+  const output: SpeechOutput = {
+    playback: new Playback({ nowMs: () => 0, play: (clip) => {
+      clip.onStart?.()
+      return play()
+    } }),
+    stream: async () => new ReadableStream({ start(controller) {
+      controller.enqueue({ audio: new Blob(['speech']), text: 'A sentence.' })
+      controller.close()
+    } }),
+  }
+  cleanups.push(voice.connectOutput(() => output))
+  const run = new AbortController()
+  const reading = voice.readAloud('A sentence.', run.signal)
+  await expect.poll(() => play.mock.calls.length).toBe(1)
+  const cancelled = expect(reading).rejects.toThrow()
+  run.abort()
+  await cancelled
+  expect(stop).toHaveBeenCalledOnce()
+  expect(voice.activeTurns).toEqual([])
+
+  play.mockImplementationOnce(() => ({ done: Promise.resolve({ throughMs: 20 }), stop }))
+  await voice.readAloud('A sentence.', new AbortController().signal)
+  expect(play).toHaveBeenCalledTimes(2)
+  expect(voice.activeTurns).toEqual([])
 })

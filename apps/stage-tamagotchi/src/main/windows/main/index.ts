@@ -221,8 +221,9 @@ export async function setupMainWindow(params: {
   // `multi-window` mode window is open under it.
   let pinned = true
   let keptAbove = false
+  let presenting = false
   function applyPin() {
-    setWindowAlwaysOnTop(window, (pinned || keptAbove) && !boundsBeforeFullscreen)
+    setWindowAlwaysOnTop(window, (pinned || keptAbove || presenting) && !boundsBeforeFullscreen)
   }
   params.onKeepAbove?.((above) => {
     keptAbove = above
@@ -258,6 +259,11 @@ export async function setupMainWindow(params: {
     inlayWindow: params.inlayWindow,
     globalShortcut: params.globalShortcut,
     openAnnouncementsWindow: params.openAnnouncementsWindow,
+    setPresenting(value) {
+      presenting = value
+      if (!window.isDestroyed())
+        applyPin()
+    },
     setPinned,
     center: centerWindow,
   })

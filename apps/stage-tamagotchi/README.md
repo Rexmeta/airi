@@ -21,6 +21,26 @@ The root lint command runs Oxlint and ESLint. Their rule handoff is explicit, in
 Desktop builds download model artifacts. They need network access and space for downloads, unpacked assets, and output.
 Keep download caches and generated assets separate from frozen experiment evidence.
 
+## Lecture mode
+
+1. Choose a character, a speech provider and a chat model. For spoken questions, also set up Hearing and a microphone.
+2. End any voice call. Move AIRI to a corner of the audience display and select **Lecture mode** in the stage controls.
+3. On Windows, select **Follow PowerPoint** and start one slide show in the PowerPoint desktop app.
+   AIRI keeps the character above the slides and reads the current speaker notes. Changing slides stops the previous narration.
+   Select **Collapse** to keep only the slide counter and playback and question controls visible.
+4. Select **Ask a question** to pause. Type the question or select **Record**, then **Stop recording**.
+   Review the text and select **Answer**. Recording stops after 60 seconds.
+5. Select **Resume** to repeat the interrupted sentence and continue. Select **Exit** to close the panel and restore the window setting.
+
+Live tracking uses Windows PowerShell 5.1 and the running PowerPoint application. AIRI reads the slide without advancing it.
+If tracking is unavailable, select **Open PPTX**. Choose an unencrypted file with up to 500 slides and 100 MiB.
+In manual mode, **Previous** and **Next** change the slide in AIRI only. Keep PowerPoint on the same slide.
+
+Remove private cues from the notes before class. The speech provider receives the narration and spoken answers.
+The transcription provider receives the audio you record. Get permission before recording learners.
+For each question, the chat model receives the question and up to 6,000 characters of slide text and 12,000 characters of notes.
+It can answer questions on slides without notes. Check its answers before relying on them.
+
 ## Local model files
 
 Sherpaw downloads remote model files into the app user data directory. The main

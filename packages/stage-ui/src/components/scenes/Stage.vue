@@ -747,6 +747,16 @@ onUnmounted(() => {
 })
 
 defineExpose({
+  async readAloud(text: string, signal: AbortSignal) {
+    if (speechMuted.value || props.paused || !text.trim())
+      throw new Error('Stage speech is disabled')
+    await audioContext.resume()
+    setupAnalyser()
+    await setupLipSync()
+    signal.throwIfAborted()
+    resetAssistantSpeechSurface('read-aloud')
+    await voice.readAloud(text, signal)
+  },
   canvasElement,
   /**
    * The frame already carries the scene: every renderer paints it into the canvas it

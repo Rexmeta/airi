@@ -36,7 +36,8 @@ import {
   electronOpenSettings,
   noticeWindowEventa,
 } from '../../../../shared/eventa'
-import { createWindowContext } from '../../../libs/electron/window-context'
+import { lectureMode, slideShowChanged } from '../../../../shared/eventa/lecture'
+import { createWindowContext, requireMainFrameSender } from '../../../libs/electron/window-context'
 import { createAuthService } from '../../../services/airi/auth'
 import { createGodotStageService } from '../../../services/airi/godot-stage'
 import { registerIOTraceRecording } from '../../../services/airi/io-trace-recording/register'
@@ -45,6 +46,7 @@ import { createOnboardingService } from '../../../services/airi/onboarding'
 import { createWidgetsService } from '../../../services/airi/widgets'
 import { createAutoUpdaterService } from '../../../services/electron'
 import { setupBaseWindowElectronInvokes } from '../../shared/window'
+import { watchPowerPoint } from '../powerpoint'
 
 export async function setupMainWindowElectronInvokes(params: {
   window: BrowserWindow
@@ -68,6 +70,7 @@ export async function setupMainWindowElectronInvokes(params: {
   openAnnouncementsWindow: OpenAnnouncementsWindow
   /** Owns the main window's pin, which fullscreen mode overrides. */
   setPinned: (pinned: boolean) => void
+  setPresenting: (active: boolean) => void
   /** Centers the main window on its display, and returns its new bounds. Fullscreen mode centers the bounds it returns to. */
   center: () => Rectangle
 }) {
@@ -77,6 +80,28 @@ export async function setupMainWindowElectronInvokes(params: {
   ipcMain.setMaxListeners(0)
 
   const { context } = createWindowContext(params.window)
+
+  let stopReader: (() => void) | undefined
+  function leaveLecture() {
+    stopReader?.()
+    stopReader = undefined
+    params.setPresenting(false)
+  }
+  defineInvokeHandler(context, lectureMode, (mode, options) => {
+    requireMainFrameSender(options)
+    leaveLecture()
+    if (mode !== 'manual' && mode !== 'live')
+      return
+    params.setPresenting(true)
+    if (mode === 'live')
+      stopReader = watchPowerPoint(state => context.emit(slideShowChanged, state))
+  })
+  params.window.webContents.on('did-start-navigation', (details) => {
+    if (details.isMainFrame && !details.isSameDocument)
+      leaveLecture()
+  })
+  params.window.webContents.on('render-process-gone', leaveLecture)
+  onWindowClosed(params.window, leaveLecture)
 
   await setupBaseWindowElectronInvokes({ context, window: params.window, serverChannel: params.serverChannel, i18n: params.i18n, setAlwaysOnTop: params.setPinned })
   // The stage renderer owns the voice host, so it registers the Push to Talk hold shortcut and receives its key events.
