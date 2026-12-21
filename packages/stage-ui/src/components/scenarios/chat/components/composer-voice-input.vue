@@ -13,8 +13,9 @@ import type { ChatToolReference } from '../../../../types/chat'
 import type { MobileVoiceHoldZone } from '../composables/mobile-voice-hold-gesture'
 import type { VoiceComposerSend } from '../composables/use-voice-composer'
 
+import { defineProfileSetting, useProfileSetting } from '@proj-airi/stage-shared/storage'
 import { BasicButton, DropdownMenu, MenuItem, MenuLabel, MenuRadioItem, MenuSeparator, MenuSwitchItem } from '@proj-airi/ui'
-import { onLongPress, useEventListener, useLocalStorage } from '@vueuse/core'
+import { onLongPress, useEventListener } from '@vueuse/core'
 import { storeToRefs } from 'pinia'
 import { DropdownMenuRadioGroup } from 'reka-ui'
 import { computed, nextTick, onBeforeUnmount, shallowRef, useTemplateRef, watch } from 'vue'
@@ -104,7 +105,7 @@ const WALKIE_CANCEL_DISTANCE_PX = 56
 const MODES = ['transcription', 'walkie', 'audio'] as const satisfies readonly ComposerVoiceMode[]
 
 const { t } = useI18n()
-const storedMode = useLocalStorage<ComposerVoiceMode>('ui/chat/composer-voice-mode', 'transcription')
+const storedMode = useProfileSetting<ComposerVoiceMode>(defineProfileSetting('chat', 'composer-voice-mode', { syncGroup: 'preferences' }), 'transcription')
 /** A stored value from another release can be unknown. It falls back to dictation, which is the default. */
 const mode = computed<ComposerVoiceMode>({
   get: () => (MODES as readonly string[]).includes(storedMode.value) ? storedMode.value : 'transcription',
@@ -439,12 +440,13 @@ watch(() => !!pendingMessage.value, value => emit('pendingChange', value), { imm
  * Sends the waiting voice message with the composer text in one user message.
  * `none` means that no voice message waits, so the host sends its composer as usual.
  * The host clears its text only on `sent`. On `failed` the text and the recording stay for a retry.
+ * `recipeId` is the recipe that the owner picked in the `/` menu for the code word of the text.
  */
-async function sendPending(text: string): Promise<'none' | VoiceComposerSend> {
+async function sendPending(text: string, recipeId?: string): Promise<'none' | VoiceComposerSend> {
   const message = pendingMessage.value
   if (!message)
     return 'none'
-  return voice.send(message.id, text)
+  return voice.send(message.id, text, recipeId)
 }
 
 defineExpose({ sendPending })

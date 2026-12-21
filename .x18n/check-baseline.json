@@ -1971,6 +1971,13 @@
     {
       "path": "packages/i18n/src/locales/en/stage.yaml",
       "code": "unused-key",
+      "key": "stage.chat.judgment.reread",
+      "message": "\"stage.chat.judgment.reread\" is not used.",
+      "count": 1
+    },
+    {
+      "path": "packages/i18n/src/locales/en/stage.yaml",
+      "code": "unused-key",
       "key": "stage.chat.judgment.running",
       "message": "\"stage.chat.judgment.running\" is not used.",
       "count": 1
@@ -2162,6 +2169,13 @@
       "code": "unused-key",
       "key": "stage.select-a-voice",
       "message": "\"stage.select-a-voice\" is not used.",
+      "count": 1
+    },
+    {
+      "path": "packages/i18n/src/locales/en/stage.yaml",
+      "code": "unused-key",
+      "key": "stage.startup.migrating",
+      "message": "\"stage.startup.migrating\" is not used.",
       "count": 1
     },
     {

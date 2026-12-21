@@ -259,8 +259,10 @@ model-select:
     remove: Remove
     sync:
       upload: Upload to cloud
+      download: Download to this device
       delete-cloud: Delete from cloud
       upload-progress: 'Uploading {percent}%'
+      download-progress: 'Downloading {percent}%'
       status:
         local-only: This device only
         queued: Waiting to upload
@@ -479,13 +481,24 @@ pages:
       title: Sync
       description: Choose the data that this device syncs to your account. Your choices apply only to this device.
       off_note: When you turn off a sync, your data stays on this device and in your account. Changes from this device sync when you turn it on again.
+      status:
+        synced: Everything is synced
+        last_synced: 'Last synced {when}'
+        syncing: Syncing
+        syncing_count: 'Syncing {count} chat | Syncing {count} chats'
+        retry: Try again
+        refused: 'Your account did not accept {count} chat. It stays on this device. | Your account did not accept {count} chats. They stay on this device.'
+        failed:
+          offline: Sync is waiting for a connection
+          unauthorized: Sign in again to sync
+          server: Sync failed. AIRI tries again in a moment.
       items:
         characters:
           title: Characters and chats
-          description: Your characters with their chats and the Live2D and VRM models you import. A deleted character stays restorable for 30 days. Images in chats sync too. Stickers stay on this device.
-        providers:
-          title: Providers
-          description: Your provider settings, with their API keys. The server keeps them encrypted.
+          description: Your characters with their chats, memories, and model settings, the Live2D and VRM models you import, chat backgrounds, stage backgrounds, and MMD motions. Images in chats sync too. A deleted character stays restorable for 30 days. Stickers stay on this device.
+        settings:
+          title: Settings
+          description: Your preferences, providers, and recipes. API keys sync too, and the server keeps them encrypted.
     security:
       tab: Security
       title: Security
@@ -544,10 +557,7 @@ pages:
       description: Two characters use the same pronunciation. No character answers it until you choose one.
       action: Choose who answers
     sync:
-      notice: Characters sync to your account.
       state:
-        synced: Synced to your account
-        pending: Waiting to upload
         refused: Not uploaded. Your account has no room for more characters, so this character stays on this device.
       conflict_copy_name: '{name} (conflict copy)'
       conflict_notice: Another device changed the same character. AIRI kept the version from this device as a copy.
@@ -1128,8 +1138,21 @@ pages:
             title: Model options
             thinking:
               label: Thinking
+              description: How much the model thinks before it replies. More thinking takes longer and costs more.
               required-description: This model requires Thinking.
               provider-default-description: AIRI has no reasoning settings for this model. OpenRouter applies its default.
+              no-control-description: AIRI has no thinking settings for this model.
+              options:
+                default: Model default
+                default-with-level: Model default ({level})
+                disabled: 'Off'
+                enabled: 'On'
+                minimal: Minimal
+                low: Low
+                medium: Medium
+                high: High
+                xhigh: Extra high
+                max: Max
       title: Consciousness
     description: Thinking, vision, speech synthesis, gaming, etc.
     gaming-factorio:
@@ -1374,13 +1397,28 @@ pages:
             terminal: Command
             computer_use: Computer Use
           keep: '{name} follows the chat approval'
+          code_changed: The code just changed to a new version, so your switch changes did not save. Set them again.
         new_version_note: This is a new version that waits for your approval. Approval puts it in place of the recipe.
         approve_unsaved: Save or discard your edits first, then approve.
+        approve_stale: '{name} just changed. Approve it again.'
+        approve_name_taken: Another recipe is also named {name}. Rename this one, then approve.
+        save_failed: The recipe did not save. Try again.
+        edit_conflict: Another window or a chat just changed these fields. Save replaces those changes.
         remove_confirm: Click again to delete
         deleted: 'Deleted {name}.'
         discard: Discard changes
         edit_title: Edit recipe
         new_title: New recipe
+        repeating_timers: Repeating timers
+        timers:
+          title: Timers
+          button: Timers | Timers {count} | Timers {count}
+          description: Timers do not fire while the app is closed or the device sleeps. A timer that is more than a minute late shows as Missed and does not fire later.
+          always:
+            title: Permission for repeating timers
+            description: When on, the cards of the recipe set repeating timers without asking.
+            label: Always allow the repeating timers of {name}
+            stale: '{name} just changed. Set it again.'
         missing: This recipe is gone.
         permissions:
           title: Permissions
@@ -1393,14 +1431,16 @@ pages:
             network: Network
             files: Read files
             model: Use AI
+            timers: Repeating timers
         remove: Remove
         add:
           name: Name
+          name_taken: Another recipe has this name.
           description: When to use it
           instructions: What to do
           keywords:
             label: Code words
-            description: Say a code word, and the character uses this recipe.
+            description: Type / and a code word at the start of a message to start this recipe.
           submit: Add
         decision:
           question: Question
@@ -1421,13 +1461,13 @@ pages:
             recipe: Use another recipe next
           hint_text: Note to keep in mind
           target_recipe: Recipe
-          keywords: The character judges only after you say a code word.
-          note: After a code word, the character reads the conversation, picks one answer, and acts on it.
+          keywords: Type / and a code word at the start of a message to start this recipe.
+          note: To judge, the character picks one answer from the messages that it can see, and runs the action of that answer.
           'yes': 'Yes'
           'no': 'No'
         entry:
           title: Recipes
-          description: The character's skills, the cards that they draw, the cues that start them, and the proposals that wait for you.
+          description: The character's recipes, the cards that they draw, the cues that start them, and the proposals that wait for you.
         add_button: Add recipe
         import_button: Import recipe
         export: Export
@@ -1486,10 +1526,10 @@ pages:
         types:
           instructions:
             title: Instructions
-            description: Steps that the character uses when they fit, or when you say a code word.
+            description: A set of steps. The character uses it when it applies. You can also start it with / and a code word at the start of a message.
           decision:
             title: Decision
-            description: After a code word, the character answers a question before it replies. Each answer leads to its own action.
+            description: A question to answer before a reply, with an action for each answer. The character uses it when it applies. You can also start it with / and a code word at the start of a message.
         styles:
           instructions: Instructions
           decision: Decision
@@ -1498,16 +1538,11 @@ pages:
         save: Save
         enabled: 'Use {name}'
         keywords_summary: 'Code words: {words}'
-        tabs:
-          conversation: In conversation
-          auto_run: Auto-run
-          conversation_description: Recipes for chatting. They act only when you send a message.
-          auto_run_description: Recipes that start on their own when a cue comes. Each run costs a model call.
+        description: In a chat, the character uses the recipes that fit your messages.
         background:
           label: Run in the background
           description: For tasks that take time, such as research. It works in the background and brings the result back.
           tag: Background
-        model_flow: The character decides what each run does
     memory-short-term:
       description: Short-term memory specific settings and management
       title: Short-Term Memory
@@ -2706,6 +2741,11 @@ pages:
         title: Azure OpenAI
       openai-compatible:
         description: OpenAI Compatible
+        fields:
+          field:
+            stream-pcm:
+              description: Speech starts to play as the audio arrives. The server must send pcm audio as 24 kHz, 16-bit mono samples.
+              label: Stream PCM audio
         title: OpenAI Compatible
       nvidia:
         description: build.nvidia.com
@@ -2889,6 +2929,9 @@ pages:
         chat_migration:
           title: Move from another AI app
           description: Import chats, memory, and a character from another AI app in Settings, Data.
+        account_sync:
+          title: Account sync
+          description: Sync chats without a live connection, with deleted messages, pins, archives, and imported chats.
         cloud_announcements:
           title: Cloud announcements
           description: Show public announcements from AIRI Cloud on the stage.
